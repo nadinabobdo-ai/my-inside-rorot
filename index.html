@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الروبوت الذي بداخلي - تحليل كارل يونغ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;700&display=swap');
+        
+        :root {
+            --logic-color: #3b82f6;
+            --empathy-color: #f43f5e;
+            --bg-color: #050a15;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            color: #f1f5f9;
+            transition: background 1.5s ease;
+            overflow: hidden;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+        }
+
+        .meter-fill {
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .fade-in { animation: fadeIn 0.6s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .character-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-right: 4px solid var(--logic-color);
+            transition: all 0.3s ease;
+        }
+        
+        .character-card.empathy-border { border-right-color: var(--empathy-color); }
+        .character-card.balanced-border { border-right-color: #a855f7; }
+
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            transition: all 0.3s;
+        }
+        .progress-dot.active {
+            background: #60a5fa;
+            transform: scale(1.5);
+            box-shadow: 0 0 10px #60a5fa;
+        }
+    </style>
+</head>
+<body>
+
+<div id="start-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center">
+    <div class="max-w-md fade-in">
+        <h1 class="text-6xl font-extrabold mb-6 bg-clip-text text-transparent bg-gradient-to-br from-blue-400 via-purple-400 to-rose-400">الروبوت الذي بداخلي</h1>
+        <p class="text-gray-400 mb-10 text-lg leading-relaxed">تحليل معمق مبني على نظريات "كارل يونغ" للشخصية في مواجهة الذكاء الاصطناعي.</p>
+        <button onclick="startGame()" class="px-14 py-5 bg-blue-600 text-white rounded-full font-bold hover:bg-blue-500 transition transform hover:scale-110 shadow-lg shadow-blue-900/20">ابدأ اختبار الأنماط</button>
+    </div>
+</div>
+
+<div id="game-ui" class="hidden w-full max-w-2xl px-6">
+    <div class="flex justify-between items-center mb-10 space-x-6 space-x-reverse">
+        <div class="flex-1 text-center">
+            <div class="text-[10px] uppercase font-bold text-blue-400 mb-2">التفكير (Thinking)</div>
+            <div class="h-1.5 bg-white/5 rounded-full overflow-hidden"><div id="logic-fill" class="meter-fill h-full bg-blue-500" style="width: 50%"></div></div>
+        </div>
+        <div id="progress-dots" class="flex space-x-2 space-x-reverse px-2">
+            <div class="progress-dot"></div><div class="progress-dot"></div><div class="progress-dot"></div>
+            <div class="progress-dot"></div><div class="progress-dot"></div><div class="progress-dot"></div>
+        </div>
+        <div class="flex-1 text-center">
+            <div class="text-[10px] uppercase font-bold text-rose-400 mb-2">الشعور (Feeling)</div>
+            <div class="h-1.5 bg-white/5 rounded-full overflow-hidden"><div id="empathy-fill" class="meter-fill h-full bg-rose-500" style="width: 50%"></div></div>
+        </div>
+    </div>
+
+    <div id="scenario-box" class="glass-panel p-10 relative">
+        <div id="content-area">
+            <h3 id="step-label" class="text-blue-400 text-xs font-bold mb-4 tracking-widest uppercase"></h3>
+            <h2 id="scene-title" class="text-xl md:text-2xl font-bold mb-10 leading-relaxed text-white"></h2>
+            <div id="choices-grid" class="grid grid-cols-1 gap-4"></div>
+        </div>
+    </div>
+</div>
+
+<div id="result-screen" class="hidden w-full max-w-4xl px-6 py-10 overflow-y-auto max-h-screen fade-in">
+    <div class="glass-panel p-10 md:p-14 text-right mb-10">
+        <h1 class="text-4xl font-black mb-4 text-white">نتائج الأنماط اليونغية</h1>
+        <div id="personality-title" class="text-2xl text-blue-400 mb-8 font-light italic border-r-4 border-blue-500 pr-4"></div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+            <div class="bg-white/5 p-6 rounded-2xl">
+                <h3 class="text-rose-400 font-bold mb-3">الوظيفة النفسية الغالبة</h3>
+                <p id="philosophy-text" class="text-gray-300 text-sm leading-relaxed"></p>
+            </div>
+            <div class="bg-white/5 p-6 rounded-2xl">
+                <h3 class="text-blue-400 font-bold mb-3">التوجه السلوكي</h3>
+                <p id="strengths-text" class="text-gray-300 text-sm leading-relaxed"></p>
+            </div>
+        </div>
+
+        <div class="mb-12">
+            <h3 class="text-white font-bold mb-6 text-xl flex items-center">
+                <span class="ml-2">🎭</span> شخصيات تاريخية تتشارك معك النمط
+            </h3>
+            <div id="figures-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <button onclick="location.reload()" class="px-10 py-4 bg-white text-black rounded-full font-bold hover:bg-gray-200 transition">إعادة التحليل</button>
+    </div>
+</div>
+
+<script>
+    // الأسئلة مصممة بناءً على أبعاد كارل يونغ (التفكير T ضد الشعور F)
+    const questions = [
+        {
+            title: "المرحلة 1: القيادة. المدينة الذكية تواجه نقصاً حاداً في الطاقة. هل تفرض تقنيناً صارماً على الجميع بالتساوي، أم تعفي العائلات ذات الأطفال الصغار؟",
+            choices: [
+                { text: "تقنين متساوٍ؛ العدالة تقتضي تطبيق المعايير الموضوعية على الجميع دون استثناء.", logic: +15, empathy: -10, trait: "تفكير موضوعي" },
+                { text: "إعفاء العائلات؛ القيمة الإنسانية والظروف الفردية تسبق القوانين الجافة.", logic: -10, empathy: +15, trait: "شعور ذاتي" }
+            ]
+        },
+        {
+            title: "المرحلة 2: الخطأ التقني. اكتشفت أن النظام أخطأ في الحكم على شخص. هل تلتزم بالسرية لحماية ثقة الناس في التكنولوجيا، أم تضحي بسمعة النظام لإنصاف الفرد؟",
+            choices: [
+                { text: "حماية النظام؛ الاستقرار العام والمنفعة الكلية أهم من الفرد الواحد.", logic: +15, empathy: -5, trait: "منطقي نفعي" },
+                { text: "إنصاف الفرد؛ الحقيقة والعدالة الإنسانية لا يمكن المقايضة عليهما.", logic: -5, empathy: +15, trait: "قيمي إنساني" }
+            ]
+        },
+        {
+            title: "المرحلة 3: التطوير. هل تركز على بناء مدينة تعمل بأعلى كفاءة ميكانيكية ممكنة، أم مدينة تعزز الروابط الاجتماعية والصحة النفسية؟",
+            choices: [
+                { text: "الكفاءة الميكانيكية؛ التقدم التكنولوجي هو قاطرة السعادة البشرية.", logic: +15, empathy: -5, trait: "تحليلي" },
+                { text: "الروابط الاجتماعية؛ الإنسان كائن اجتماعي والراحة النفسية هي المقياس الحقيقي.", logic: -5, empathy: +15, trait: "وجداني" }
+            ]
+        },
+        {
+            title: "المرحلة 4: الأزمة الأخلاقية. روبوت طبي يضطر للاختيار بين إنقاذ مريض مسن أو مريض شاب. كيف تبرمج قراره؟",
+            choices: [
+                { text: "معايير السنوات المتوقعة؛ حسابياً الشاب لديه مستقبل أطول للمجتمع.", logic: +15, empathy: -10, trait: "استراتيجي" },
+                { text: "الاختيار العشوائي؛ لا يحق للآلة أو البشر تقييم قيمة الأرواح بالأرقام.", logic: -10, empathy: +15, trait: "أخلاقي شمولي" }
+            ]
+        },
+        {
+            title: "المرحلة 5: الشفافية. إذا كانت التكنولوجيا قادرة على قراءة الأفكار لمنع الجرائم، هل تدعم هذا الاختراق للخصوصية؟",
+            choices: [
+                { text: "نعم؛ إذا كان يضمن مدينة خالية من الألم والجرائم تماماً.", logic: +15, empathy: -10, trait: "واقعي" },
+                { text: "لا؛ الحرمة الداخلية للإنسان هي آخر معاقل الحرية البشرية.", logic: -5, empathy: +15, trait: "مدافع عن الروح" }
+            ]
+        },
+        {
+            title: "المرحلة 6: الطموح الشخصي. كيف تريد أن يصفك التاريخ؟ كشخص غير مسار العالم باختراعاته، أم كشخص لمس حياة الناس بلطفه؟",
+            choices: [
+                { text: "مغير العالم؛ الإنجاز الفكري هو الإرث الحقيقي الدائم.", logic: +20, empathy: -10, trait: "عقلاني طموح" },
+                { text: "الإنسان اللطيف؛ الأثر الوجداني هو ما يبقى في الذاكرة الحية.", logic: -10, empathy: +20, trait: "إيثاري" }
+            ]
+        }
+    ];
+
+    const figureDatabase = {
+        logic: [
+            { name: "إسحاق نيوتن", achievement: "قوانين الحركة والجاذبية.", bio: "عقل انطوائي تفكيري، كرس حياته لفك شفرات الكون من خلال الرياضيات البحتة." },
+            { name: "نيكولا تسلا", achievement: "ابتكار التيار المتردد.", bio: "مخترع رأى العالم كمجموعة من الترددات والاهتزازات التي تخضع للمنطق الفيزيائي." },
+            { name: "مارغريت ثاتشر", achievement: "المرأة الحديدية في السياسة البريطانية.", bio: "اتسمت بقراراتها المبنية على المنطق الاقتصادي الصارم دون الخضوع للعواطف السياسية." },
+            { name: "ستيفن هوكينج", achievement: "أبحاث الثقوب السوداء.", bio: "رغم عجزه الجسدي، حلق عقله في آفاق المنطق الكوني المجرد." },
+            { name: "نابليون بونابرت", achievement: "عبقرية التخطيط العسكري.", bio: "قائد استراتيجي كان يرى المعارك كرقعة شطرنج تخضع لحسابات دقيقة." },
+            { name: "إيمانويل كانت", achievement: "فلسفة العقل والواجب الأخلاقي.", bio: "فيلسوف ألماني أسس مذهبه على التفكير العقلاني الصارم والقواعد الثابتة." },
+            { name: "تشارلز داروين", achievement: "نظرية التطور.", bio: "اعتمد على الملاحظة التحليلية والمنطق البيولوجي في تفسير أصل الأنواع." }
+        ],
+        empathy: [
+            { name: "فرانسيس الأسيزي", achievement: "الزهد ومحبة الكائنات.", bio: "شخصية جسدت الشعور الانبساطي، حيث رأى الجمال الإلهي في كل كائن حي." },
+            { name: "أوبرا وينفري", achievement: "التأثير الإعلامي الإنساني.", bio: "استخدمت الذكاء الوجداني لفتح قلوب الملايين ومناقشة القضايا الإنسانية العميقة." },
+            { name: "الأميرة ديانا", achievement: "أعمال الخير العالمية.", bio: "قادتها عاطفتها لكسر البروتوكولات الملكية والاقتراب من معاناة البشر مباشرة." },
+            { name: "مارتن لوثر كينغ", achievement: "النضال من أجل الحقوق المدنية.", bio: "قاد حركة التغيير من خلال خطاب وجداني يحرك الضمائر والقيم الإنسانية." },
+            { name: "مولانا جلال الدين الرومي", achievement: "الفلسفة الصوفية والشعر.", bio: "آمن بأن العشق (الشعور) هو المحرك الأساسي للكون فوق كل منطق جاف." },
+            { name: "الأم تريزا", achievement: "خدمة الفقراء في كالكوتا.", bio: "وهبت حياتها كلياً للشعور بآلام الآخرين وتقديم الدعم الإنساني المطلق." },
+            { name: "فنسنت فان جوخ", achievement: "التعبيرية في الفن.", bio: "فنان عكس مشاعره الجياشة والذاتية في كل ضربة فرشاة، مفضلاً الوجدان على الواقع الجاف." }
+        ],
+        balanced: [
+            { name: "ليوناردو دا فينشي", achievement: "دمج الفن والعلوم.", bio: "المثال الأسمى للتوازن؛ حيث امتلك دقة المهندس وخيال الفنان المرهف." },
+            { name: "ستيف جوبز", achievement: "ثورة التكنولوجيا الإنسانية.", bio: "آمن بأن التكنولوجيا يجب أن تتقاطع مع الفنون والعلوم الإنسانية لتنجح." },
+            { name: "ابن خلدون", achievement: "تأسيس علم الاجتماع.", bio: "وازن بين تحليل القوانين التاريخية وبين فهم الطبيعة البشرية والوجدانية للشعوب." },
+            { name: "كليوباترا", achievement: "الدهاء السياسي والجاذبية الشخصية.", bio: "جمعت بين الذكاء الاستراتيجي البارد وبين فهم سيكولوجية الجماهير والعاطفة." },
+            { name: "كارل يونغ", achievement: "مؤسس علم النفس التحليلي.", bio: "نفس الشخص الذي وضع هذه النظريات، وازن بين العلم التجريبي وبين الأساطير والروح." },
+            { name: "ابن رشد", achievement: "التوفيق بين الفلسفة والدين.", bio: "عقل مفكر سعى للربط بين المنطق اليوناني وبين الوجدان الروحي." },
+            { name: "ماري كوري", achievement: "اكتشاف الإشعاع.", bio: "عقل علمي صارم امتلك دافعاً إنسانياً عميقاً لمساعدة مرضى السرطان." }
+        ]
+    };
+
+    let currentStep = 0;
+    let stats = { logic: 50, empathy: 50, traits: [] };
+
+    function startGame() {
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('game-ui').classList.remove('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        if (currentStep >= questions.length) {
+            showAnalysis();
+            return;
+        }
+
+        const q = questions[currentStep];
+        
+        // تطبيق تأثير الانتقال
+        const contentArea = document.getElementById('content-area');
+        contentArea.classList.remove('fade-in');
+        void contentArea.offsetWidth; // Trigger reflow
+        contentArea.classList.add('fade-in');
+
+        document.getElementById('step-label').innerText = `المرحلة ${currentStep + 1} من 6`;
+        document.getElementById('scene-title').innerText = q.title;
+        
+        const grid = document.getElementById('choices-grid');
+        grid.innerHTML = '';
+        
+        q.choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = "p-5 border border-white/10 rounded-2xl text-right hover:bg-white/5 transition transform hover:scale-[1.02] active:scale-95 bg-white/5";
+            btn.innerHTML = `<span class="text-sm md:text-base text-gray-200">${c.text}</span>`;
+            btn.onclick = () => {
+                stats.logic += c.logic;
+                stats.empathy += c.empathy;
+                stats.traits.push(c.trait);
+                updateUI();
+                currentStep++;
+                // نداء الوظيفة مباشرة للانتقال للسؤال التالي
+                renderQuestion(); 
+            };
+            grid.appendChild(btn);
+        });
+
+        const dots = document.querySelectorAll('.progress-dot');
+        dots.forEach((dot, idx) => {
+            dot.classList.toggle('active', idx === currentStep);
+        });
+    }
+
+    function updateUI() {
+        stats.logic = Math.max(0, Math.min(100, stats.logic));
+        stats.empathy = Math.max(0, Math.min(100, stats.empathy));
+        document.getElementById('logic-val') ? document.getElementById('logic-val').innerText = `${stats.logic}%` : null;
+        document.getElementById('empathy-val') ? document.getElementById('empathy-val').innerText = `${stats.empathy}%` : null;
+        document.getElementById('logic-fill').style.width = `${stats.logic}%`;
+        document.getElementById('empathy-fill').style.width = `${stats.empathy}%`;
+    }
+
+    function getRandomFigures(type, count) {
+        const pool = figureDatabase[type];
+        const shuffled = [...pool].sort(() => 0.5 - Math.random());
+        return shuffled.slice(0, count);
+    }
+
+    function showAnalysis() {
+        document.getElementById('game-ui').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+
+        const titleEl = document.getElementById('personality-title');
+        const philEl = document.getElementById('philosophy-text');
+        const strengthEl = document.getElementById('strengths-text');
+        const container = document.getElementById('figures-container');
+
+        let type = 'balanced';
+        if (stats.logic > 70) type = 'logic';
+        else if (stats.empathy > 70) type = 'empathy';
+
+        const selectedFigures = getRandomFigures(type, 2);
+        container.innerHTML = '';
+
+        selectedFigures.forEach(fig => {
+            const card = document.createElement('div');
+            card.className = `character-card p-5 rounded-2xl fade-in ${type === 'empathy' ? 'empathy-border' : (type === 'balanced' ? 'balanced-border' : '')}`;
+            card.innerHTML = `
+                <h4 class="font-bold text-white mb-1">${fig.name}</h4>
+                <p class="text-[11px] text-blue-400 mb-2 font-bold">${fig.achievement}</p>
+                <p class="text-xs text-gray-400 leading-relaxed">${fig.bio}</p>
+            `;
+            container.appendChild(card);
+        });
+
+        if (type === 'logic') {
+            titleEl.innerText = "النمط التفكيري (The Thinking Type)";
+            philEl.innerText = "وفقاً ليونغ، أنت 'مفكر موضوعي'. تتبع القوانين المنطقية التي تحكم العالم الخارجي، وتفضل الحقائق الصلبة على الانطباعات الشخصية.";
+            strengthEl.innerText = "قوتك في 'العدالة الإجرائية'. أنت الشخص الذي يضع الأنظمة التي تحمي المجتمعات من الانهيار في أوقات الفوضى.";
+        } else if (type === 'empathy') {
+            titleEl.innerText = "النمط الشعوري (The Feeling Type)";
+            philEl.innerText = "أنت تعتمد على 'الشعور القيمي'. تدرك قيمة الأشياء بناءً على انسجامها مع الروح البشرية، وتعتبر العاطفة وسيلة إدراك عقلانية لا تقل أهمية عن المنطق.";
+            strengthEl.innerText = "قوتك في 'الذكاء الوجداني'. أنت الغراء الذي يربط البشر ببعضهم في عالم رقمي يزداد برودة.";
+        } else {
+            titleEl.innerText = "النمط المتوازن (The Balanced Type)";
+            philEl.innerText = "أنت تجسد 'التفرد' (Individuation) الذي تحدث عنه يونغ؛ وهو دمج الوظائف المتعارضة. أنت لا تنكر المنطق ولا تهمش الشعور.";
+            strengthEl.innerText = "تستطيع قيادة الأنظمة المعقدة بلمسة إنسانية، مما يجعلك الأنسب لتصميم مستقبل الذكاء الاصطناعي.";
+        }
+    }
+</script>
+</body>
+</html>
